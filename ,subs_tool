@@ -24,11 +24,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # --- Configuration ---
 TEMP_DIR = "/storage/temp/"
-VERSION = "3.10.0"
+VERSION = "3.10.1"
 
 VERSION_HISTORY = f"""
 ,subs_tool v{VERSION}
 ---------------------------------
+v3.10.1 fix(ui): show [A] Remove non-English in the subtitle menu and wrap shortcuts onto a second line
 v3.10.0 feat(cli): add explicit help aliases and Bash completion
 v3.9.1 fix(core): encode text subtitles as mov_text for MP4 outputs
 v3.9.0 feat(ext): add automated subtitle search and injection via subliminal ([S] keybind)
@@ -523,13 +524,18 @@ def draw_menu(stdscr, full_path, tracks, output_path, cursor_pos, edit_mode, mov
         nav_hint = " | [L/R] Skip File" if is_batch else ""
         if track_type == "Subtitle":
             del_state = "ON" if auto_del_ext else "OFF"
-            instr = f"[Space/Click] Toggle | [S] Search | [D] Auto-Del: {del_state} | [M] Move | [E] Meta | [C] Conv | [Enter] Run | [Q] Quit{nav_hint}"
+            instr = f"[A] Remove non-English | [Space/Click] Toggle | [S] Search | [D] Auto-Del: {del_state} | [M] Move | [E] Meta | [C] Conv | [Enter] Run | [Q] Quit{nav_hint}"
         else:
             instr = f"[Space/Click] Toggle | [A] Auto-remove non-Eng | [M] Move | [E] Meta | [Enter] Run/Next | [Q] Quit{nav_hint}"
         color = curses.A_DIM
         
-    stdscr.addstr(1, 0, instr[:w-1], color)
-    stdscr.addstr(2, 0, "-" * (w-1))
+    wrap_at = instr.rfind(" | ", 0, w + 2) if len(instr) > w - 1 else -1
+    if wrap_at >= 0:
+        stdscr.addstr(1, 0, instr[:wrap_at], color)
+        stdscr.addstr(2, 0, instr[wrap_at + 3:][:w-1], color)
+    else:
+        stdscr.addstr(1, 0, instr[:w-1], color)
+        stdscr.addstr(2, 0, "-" * (w-1))
 
     list_start_y = 3
     max_visible = h - 6
